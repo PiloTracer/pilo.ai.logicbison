@@ -1,0 +1,45 @@
+#!/bin/sh
+#
+# commit-msg — reject Co-authored-by trailers; warn when task ref missing.
+#
+# Installation:
+#   bash scripts/install-git-hooks.sh          (self-hosted)
+#   bash .ai/scripts/install-git-hooks.sh      (fat-client)
+#
+# See .cursorrules § No Co-authored-by · § Commit Message Format
+
+COMMIT_MSG_FILE="$1"
+
+if grep -qiE '^[[:space:]]*Co-authored-by:[[:space:]]*' "$COMMIT_MSG_FILE" 2>/dev/null; then
+    printf '\033[31mERROR:\033[0m Co-authored-by trailers are forbidden (.cursorrules § No Co-authored-by).\n' >&2
+    printf 'Remove the trailer and retry. Agents must not use git commit --trailer "Co-authored-by:...".\n' >&2
+    exit 1
+fi
+
+SUBJECT=$(head -1 "$COMMIT_MSG_FILE" 2>/dev/null || echo "")
+
+case "$SUBJECT" in
+    *[A-Z][A-Z0-9_]*-[0-9]*:*|*[A-Z][A-Z0-9_]*T-[0-9]*:*)
+        exit 0 ;;
+esac
+
+FULL_MSG=$(cat "$COMMIT_MSG_FILE" 2>/dev/null || echo "")
+case "$FULL_MSG" in
+    *[A-Z][A-Z0-9_]*-[0-9]*|*[A-Z][A-Z0-9_]*T-[0-9]*)
+        exit 0 ;;
+esac
+
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
+BRANCH_REF=$(echo "$BRANCH" | grep -oE '[A-Z][A-Z0-9_]*-(T-)?[0-9]+' | head -1)
+
+if [ -n "$BRANCH_REF" ]; then
+    printf '\033[33m⚠  Warning:\033[0m Branch name contains ref \033[36m%s\033[0m' "$BRANCH_REF" >&2
+    printf ' but commit subject does not.\n   Include \033[36m%s:\033[0m at the start so the commit gets linked to the task/ticket.\n' "$BRANCH_REF" >&2
+    printf '   (suppress with \033[33mgit commit --no-verify\033[0m)\n' >&2
+else
+    printf '\033[33m⚠  Tip:\033[0m Commit subject does not contain a task ref (e.g. \033[36mPROJ-123:\033[0m).\n' >&2
+    printf '   Commits without refs are not linked to tasks/tickets.\n' >&2
+    printf '   (suppress with \033[33mgit commit --no-verify\033[0m)\n' >&2
+fi
+
+exit 0

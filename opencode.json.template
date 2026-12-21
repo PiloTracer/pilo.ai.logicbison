@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "instructions": [
+    "REPLACE:AGENT_OS_ROOT/START_HERE.md",
+    "REPLACE:AGENT_OS_ROOT/PROCESS_ROUTER.md"
+  ],
+
+  "references": {
+    "ai": {
+      "path": "REPLACE:AGENT_OS_ROOT",
+      "description": "Agent OS: skills, standards, concepts, workflow guides"
+    }
+  },
+
+  "skills": {
+    "paths": [
+      "REPLACE:AGENT_OS_ROOT/skills"
+    ]
+  }
+}
